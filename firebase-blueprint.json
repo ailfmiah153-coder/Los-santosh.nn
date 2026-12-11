@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Player profile, bank balance, XP, completed missions, and customization in Los Santosh.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the player." },
+        "displayName": { "type": "string", "description": "Player handle displayed in-world and in lobbies." },
+        "cash": { "type": "integer", "description": "In-game Los Santosh cash balance." },
+        "xp": { "type": "integer", "description": "Player experience points." },
+        "missionsCompleted": { "type": "integer", "description": "Total completed story and custom missions." },
+        "outfitColor": { "type": "string", "description": "Selected character jacket color key." },
+        "favoriteVehicle": { "type": "string", "description": "Selected favorite vehicle type key." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "cash", "xp", "missionsCompleted", "outfitColor", "favoriteVehicle", "createdAt", "updatedAt"]
+    },
+    "MultiplayerLobby": {
+      "title": "MultiplayerLobby",
+      "description": "Online open-world multiplayer session room in Los Santosh.",
+      "type": "object",
+      "properties": {
+        "hostId": { "type": "string", "description": "UID of the session host." },
+        "name": { "type": "string", "description": "Lobby session title." },
+        "visibility": { "type": "string", "enum": ["public", "private"], "description": "Lobby visibility mode." },
+        "weather": { "type": "string", "enum": ["sunset", "noon", "midnight", "rain"], "description": "Active weather and time-of-day preset." },
+        "maxPlayers": { "type": "integer", "description": "Maximum allowed players in the room." },
+        "memberUids": { "type": "array", "description": "Bounded list of current member UIDs." },
+        "activePlayersCount": { "type": "integer", "description": "Active players count in the lobby." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["hostId", "name", "visibility", "weather", "maxPlayers", "memberUids", "activePlayersCount", "createdAt", "updatedAt"]
+    },
+    "LobbyPlayerState": {
+      "title": "LobbyPlayerState",
+      "description": "Live 3D position, vehicle state, wanted stars, and voice status for a player in a multiplayer lobby.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Player UID." },
+        "lobbyId": { "type": "string", "description": "Parent lobby document ID." },
+        "lobbyVisibility": { "type": "string", "enum": ["public", "private"], "description": "Denormalized visibility from parent lobby." },
+        "displayName": { "type": "string", "description": "Player nameplate." },
+        "x": { "type": "number", "description": "World X coordinate." },
+        "y": { "type": "number", "description": "World Y altitude coordinate." },
+        "z": { "type": "number", "description": "World Z coordinate." },
+        "yaw": { "type": "number", "description": "Heading angle in degrees." },
+        "speed": { "type": "number", "description": "Current movement speed in km/h." },
+        "inVehicle": { "type": "boolean", "description": "Whether the player is currently driving a vehicle." },
+        "vehicleType": { "type": "string", "description": "Vehicle model key." },
+        "vehicleColor": { "type": "string", "description": "Vehicle paint color key." },
+        "wantedStars": { "type": "integer", "description": "Current LSPD wanted level (0-5)." },
+        "talking": { "type": "boolean", "description": "Whether the player is transmitting voice audio." },
+        "voiceLevel": { "type": "number", "description": "Normalized microphone amplitude (0.0-1.0)." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "lobbyId", "lobbyVisibility", "displayName", "x", "y", "z", "yaw", "speed", "inVehicle", "vehicleType", "vehicleColor", "wantedStars", "talking", "voiceLevel", "updatedAt"]
+    },
+    "VoicePacket": {
+      "title": "VoicePacket",
+      "description": "Compressed 8kHz mu-law voice audio burst relayed to other players in a lobby.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "description": "UID of transmitting player." },
+        "senderName": { "type": "string", "description": "Display name of transmitting player." },
+        "lobbyId": { "type": "string", "description": "Parent lobby document ID." },
+        "lobbyVisibility": { "type": "string", "enum": ["public", "private"], "description": "Denormalized visibility from parent lobby." },
+        "audioBase64": { "type": "string", "description": "Base64 encoded mu-law mono PCM audio chunk." },
+        "sampleRate": { "type": "integer", "description": "Audio sample rate in Hz." },
+        "durationMs": { "type": "integer", "description": "Duration of audio packet in milliseconds." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["senderId", "senderName", "lobbyId", "lobbyVisibility", "audioBase64", "sampleRate", "durationMs", "createdAt"]
+    },
+    "LobbyChatMessage": {
+      "title": "LobbyChatMessage",
+      "description": "Text radio message inside a multiplayer lobby.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "description": "UID of message sender." },
+        "senderName": { "type": "string", "description": "Display name of sender." },
+        "lobbyId": { "type": "string", "description": "Parent lobby ID." },
+        "lobbyVisibility": { "type": "string", "enum": ["public", "private"], "description": "Denormalized visibility from parent lobby." },
+        "text": { "type": "string", "description": "Radio message text." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["senderId", "senderName", "lobbyId", "lobbyVisibility", "text", "createdAt"]
+    },
+    "CustomMission": {
+      "title": "CustomMission",
+      "description": "User-created custom mission playable in Los Santosh.",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string", "description": "UID of the mission author." },
+        "creatorName": { "type": "string", "description": "Display name of mission author." },
+        "title": { "type": "string", "description": "Mission title." },
+        "description": { "type": "string", "description": "Mission briefing." },
+        "missionType": { "type": "string", "enum": ["race", "heist", "stunt", "escape"], "description": "Mission gameplay type." },
+        "district": { "type": "string", "description": "Target district name." },
+        "rewardCash": { "type": "integer", "description": "Cash reward on completion." },
+        "timeLimitSec": { "type": "integer", "description": "Mission countdown duration in seconds." },
+        "targetX": { "type": "number", "description": "Target waypoint X coordinate." },
+        "targetZ": { "type": "number", "description": "Target waypoint Z coordinate." },
+        "published": { "type": "boolean", "description": "Whether visible to other players." },
+        "playsCount": { "type": "integer", "description": "Total number of plays." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["creatorId", "creatorName", "title", "description", "missionType", "district", "rewardCash", "timeLimitSec", "targetX", "targetZ", "published", "playsCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player profiles isolated per authenticated UID."
+    },
+    "/lobbies/{lobbyId}": {
+      "schema": { "$ref": "#/entities/MultiplayerLobby" },
+      "description": "Multiplayer session rooms for Los Santosh Online."
+    },
+    "/lobbies/{lobbyId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/LobbyPlayerState" },
+      "description": "Live 3D multiplayer coordinates and voice status."
+    },
+    "/lobbies/{lobbyId}/voice_packets/{packetId}": {
+      "schema": { "$ref": "#/entities/VoicePacket" },
+      "description": "Online voice chat compressed audio packets."
+    },
+    "/lobbies/{lobbyId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/LobbyChatMessage" },
+      "description": "Multiplayer session radio feed messages."
+    },
+    "/custom_missions/{missionId}": {
+      "schema": { "$ref": "#/entities/CustomMission" },
+      "description": "Community and personal custom missions."
+    }
+  }
+}

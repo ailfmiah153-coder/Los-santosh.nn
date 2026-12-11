@@ -1,0 +1,274 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.cash is int && data.cash >= 0 && data.cash <= 999999999 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 999999999 &&
+             data.missionsCompleted is int && data.missionsCompleted >= 0 && data.missionsCompleted <= 100000 &&
+             data.outfitColor is string && data.outfitColor.size() >= 1 && data.outfitColor.size() <= 20 &&
+             data.favoriteVehicle is string && data.favoriteVehicle.size() >= 1 && data.favoriteVehicle.size() <= 30 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLobby(data) {
+      return data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 40 &&
+             data.visibility in ['public', 'private'] &&
+             data.weather in ['sunset', 'noon', 'midnight', 'rain'] &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 16 &&
+             data.memberUids is list && data.memberUids.size() <= 16 &&
+             (data.memberUids.size() == 0 || data.memberUids[0] is string) &&
+             data.activePlayersCount is int && data.activePlayersCount >= 0 && data.activePlayersCount <= 16 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLobbyPlayer(data, lobbyId, playerId) {
+      return data.userId is string && data.userId == playerId &&
+             data.lobbyId is string && data.lobbyId == lobbyId &&
+             data.lobbyVisibility in ['public', 'private'] &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.x is number && data.x >= -1000 && data.x <= 1000 &&
+             data.y is number && data.y >= -50 && data.y <= 500 &&
+             data.z is number && data.z >= -1000 && data.z <= 1000 &&
+             data.yaw is number && data.yaw >= -720 && data.yaw <= 720 &&
+             data.speed is number && data.speed >= -50 && data.speed <= 350 &&
+             data.inVehicle is bool &&
+             data.vehicleType is string && data.vehicleType.size() >= 1 && data.vehicleType.size() <= 24 &&
+             data.vehicleColor is string && data.vehicleColor.size() >= 1 && data.vehicleColor.size() <= 20 &&
+             data.wantedStars is int && data.wantedStars >= 0 && data.wantedStars <= 5 &&
+             data.talking is bool &&
+             data.voiceLevel is number && data.voiceLevel >= 0 && data.voiceLevel <= 1 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVoicePacket(data, lobbyId) {
+      return data.senderId is string && data.senderId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40 &&
+             data.lobbyId is string && data.lobbyId == lobbyId &&
+             data.lobbyVisibility in ['public', 'private'] &&
+             data.audioBase64 is string && data.audioBase64.size() >= 1 && data.audioBase64.size() <= 24000 &&
+             data.sampleRate is int && data.sampleRate >= 4000 && data.sampleRate <= 16000 &&
+             data.durationMs is int && data.durationMs >= 50 && data.durationMs <= 2000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidChatMessage(data, lobbyId) {
+      return data.senderId is string && data.senderId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40 &&
+             data.lobbyId is string && data.lobbyId == lobbyId &&
+             data.lobbyVisibility in ['public', 'private'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 200 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCustomMission(data) {
+      return data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 40 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 50 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 200 &&
+             data.missionType in ['race', 'heist', 'stunt', 'escape'] &&
+             data.district is string && data.district.size() >= 1 && data.district.size() <= 40 &&
+             data.rewardCash is int && data.rewardCash >= 500 && data.rewardCash <= 100000 &&
+             data.timeLimitSec is int && data.timeLimitSec >= 20 && data.timeLimitSec <= 600 &&
+             data.targetX is number && data.targetX >= -450 && data.targetX <= 450 &&
+             data.targetZ is number && data.targetZ >= -450 && data.targetZ <= 450 &&
+             data.published is bool &&
+             data.playsCount is int && data.playsCount >= 0 && data.playsCount <= 10000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 1. Player Profiles (strictly owner-isolated)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'cash', 'xp', 'missionsCompleted', 'outfitColor', 'favoriteVehicle', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'cash', 'xp', 'missionsCompleted', 'outfitColor', 'favoriteVehicle', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'cash', 'xp', 'missionsCompleted', 'outfitColor', 'favoriteVehicle', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // 2. Online Multiplayer Lobbies
+    match /lobbies/{lobbyId} {
+      allow get: if isSignedIn() && isValidId(lobbyId) &&
+                    (existing().visibility == 'public' || existing().hostId == request.auth.uid || request.auth.uid in existing().memberUids);
+
+      allow list: if isSignedIn() &&
+                     (existing().visibility == 'public' || existing().hostId == request.auth.uid || request.auth.uid in existing().memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(lobbyId) &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().keys().hasAll(['hostId', 'name', 'visibility', 'weather', 'maxPlayers', 'memberUids', 'activePlayersCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['hostId', 'name', 'visibility', 'weather', 'maxPlayers', 'memberUids', 'activePlayersCount', 'createdAt', 'updatedAt']) &&
+                       isValidLobby(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(lobbyId) &&
+                       isValidLobby(incoming()) &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Host settings & roster management
+                         (existing().hostId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'visibility', 'weather', 'memberUids', 'activePlayersCount', 'updatedAt'])) ||
+                         // Action: Player join/leave roster update
+                         ((existing().visibility == 'public' || request.auth.uid in existing().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'activePlayersCount', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(lobbyId) && existing().hostId == request.auth.uid;
+
+      // 2a. Live 3D Player Sync & Voice Status
+      match /players/{playerId} {
+        allow get: if isSignedIn() && isValidId(lobbyId) && isValidId(playerId) &&
+                      (existing().lobbyVisibility == 'public' || existing().userId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       existing().lobbyId == lobbyId &&
+                       (existing().lobbyVisibility == 'public' || existing().userId == request.auth.uid);
+
+        allow create: if isOwner(playerId) &&
+                         isValidId(lobbyId) &&
+                         isValidId(playerId) &&
+                         incoming().keys().hasAll(['userId', 'lobbyId', 'lobbyVisibility', 'displayName', 'x', 'y', 'z', 'yaw', 'speed', 'inVehicle', 'vehicleType', 'vehicleColor', 'wantedStars', 'talking', 'voiceLevel', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'lobbyId', 'lobbyVisibility', 'displayName', 'x', 'y', 'z', 'yaw', 'speed', 'inVehicle', 'vehicleType', 'vehicleColor', 'wantedStars', 'talking', 'voiceLevel', 'updatedAt']) &&
+                         isValidLobbyPlayer(incoming(), lobbyId, playerId) &&
+                         exists(/databases/$(database)/documents/lobbies/$(lobbyId));
+
+        allow update: if isOwner(playerId) &&
+                         isValidId(lobbyId) &&
+                         isValidId(playerId) &&
+                         isValidLobbyPlayer(incoming(), lobbyId, playerId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().lobbyId == existing().lobbyId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'lobbyVisibility', 'x', 'y', 'z', 'yaw', 'speed', 'inVehicle', 'vehicleType', 'vehicleColor', 'wantedStars', 'talking', 'voiceLevel', 'updatedAt']);
+
+        allow delete: if isOwner(playerId) && isValidId(lobbyId) && isValidId(playerId);
+      }
+
+      // 2b. Online Voice Chat Audio Relay Packets
+      match /voice_packets/{packetId} {
+        allow get: if isSignedIn() && isValidId(lobbyId) && isValidId(packetId) &&
+                      (existing().lobbyVisibility == 'public' || existing().senderId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       existing().lobbyId == lobbyId &&
+                       (existing().lobbyVisibility == 'public' || existing().senderId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(lobbyId) &&
+                         isValidId(packetId) &&
+                         incoming().keys().hasAll(['senderId', 'senderName', 'lobbyId', 'lobbyVisibility', 'audioBase64', 'sampleRate', 'durationMs', 'createdAt']) &&
+                         incoming().keys().hasOnly(['senderId', 'senderName', 'lobbyId', 'lobbyVisibility', 'audioBase64', 'sampleRate', 'durationMs', 'createdAt']) &&
+                         isValidVoicePacket(incoming(), lobbyId) &&
+                         exists(/databases/$(database)/documents/lobbies/$(lobbyId));
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() && isValidId(lobbyId) && isValidId(packetId) && existing().senderId == request.auth.uid;
+      }
+
+      // 2c. Lobby Crew Radio Messages
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(lobbyId) && isValidId(messageId) &&
+                      (existing().lobbyVisibility == 'public' || existing().senderId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       existing().lobbyId == lobbyId &&
+                       (existing().lobbyVisibility == 'public' || existing().senderId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(lobbyId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['senderId', 'senderName', 'lobbyId', 'lobbyVisibility', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['senderId', 'senderName', 'lobbyId', 'lobbyVisibility', 'text', 'createdAt']) &&
+                         isValidChatMessage(incoming(), lobbyId) &&
+                         exists(/databases/$(database)/documents/lobbies/$(lobbyId));
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() && isValidId(lobbyId) && isValidId(messageId) && existing().senderId == request.auth.uid;
+      }
+    }
+
+    // 3. User-Created & Shared Custom Missions
+    match /custom_missions/{missionId} {
+      allow get: if isSignedIn() && isValidId(missionId) &&
+                    (existing().published == true || existing().creatorId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (existing().published == true || existing().creatorId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(missionId) &&
+                       incoming().creatorId == request.auth.uid &&
+                       incoming().keys().hasAll(['creatorId', 'creatorName', 'title', 'description', 'missionType', 'district', 'rewardCash', 'timeLimitSec', 'targetX', 'targetZ', 'published', 'playsCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['creatorId', 'creatorName', 'title', 'description', 'missionType', 'district', 'rewardCash', 'timeLimitSec', 'targetX', 'targetZ', 'published', 'playsCount', 'createdAt', 'updatedAt']) &&
+                       isValidCustomMission(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(missionId) &&
+                       isValidCustomMission(incoming()) &&
+                       incoming().creatorId == existing().creatorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Creator edits mission
+                         (existing().creatorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'missionType', 'district', 'rewardCash', 'timeLimitSec', 'targetX', 'targetZ', 'published', 'playsCount', 'updatedAt'])) ||
+                         // Action: Player increments play count on a published mission
+                         (existing().published == true &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['playsCount', 'updatedAt']) &&
+                          incoming().playsCount == existing().playsCount + 1)
+                       );
+
+      allow delete: if isSignedIn() && isValidId(missionId) && existing().creatorId == request.auth.uid;
+    }
+  }
+}

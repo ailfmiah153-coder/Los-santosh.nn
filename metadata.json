@@ -1,0 +1,6 @@
+{
+  "name": "Los Santosh",
+  "description": "3D open-world exploration game with realistic physics, custom missions, NPCs, multiplayer, and voice chat. Created by Rousan Habib.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

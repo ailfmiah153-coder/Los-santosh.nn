@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Los Santosh</string>
+    <string name="creator_credit">Created by Rousan Habib</string>
+    <string name="creator_tagline">LOS SANTOSH • CREATOR: ROUSAN HABIB</string>
+    <string name="tagline_open_world">3D Open World • Realistic Physics • Multiplayer • Voice Chat</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="enter_los_santosh">Enter Los Santosh</string>
+    <string name="voice_permission_needed">Microphone permission enables live online voice chat with your crew.</string>
+</resources>
